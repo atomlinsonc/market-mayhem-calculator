@@ -404,7 +404,7 @@
 <div class="kpi-row" style="margin-bottom: 14px;">
   <div class="kpi cash">
     <div class="kpi-label">CASH ON HAND</div>
-    <div class="kpi-value" id="kpiCash">$50</div>
+    <div class="kpi-value" id="kpiCash">$75</div>
     <div class="kpi-sub" id="kpiCashSub">starting capital</div>
   </div>
   <div class="kpi round">
@@ -441,10 +441,10 @@
         <label>FOCUS GOOD</label>
         <select id="focusGood">
           <option value="">-- Choose --</option>
-          <option value="pizza">Pizza   (base $4 cost → $8 sell)</option>
-          <option value="burger">Burger   (base $4 cost → $8 sell)</option>
-          <option value="lemonade">Lemonade   (base $2 cost → $5 sell)</option>
-          <option value="soda">Soda   (base $2 cost → $5 sell)</option>
+          <option value="pizza">Pizza   (base $6 cost → $12 sell)</option>
+          <option value="burger">Burger   (base $6 cost → $12 sell)</option>
+          <option value="lemonade">Lemonade   (base $4 cost → $8 sell)</option>
+          <option value="soda">Soda   (base $4 cost → $8 sell)</option>
         </select>
         <span class="hint" id="streakHint">First time? Cost = base price.</span>
       </div>
@@ -479,7 +479,7 @@
     <h3><span class="dot"></span>LOAN OFFICE</h3>
     <div class="field">
       <label>BORROW AMOUNT</label>
-      <input type="number" id="loanAmt" min="0" max="50" placeholder="$0 (max $50)" />
+      <input type="number" id="loanAmt" min="0" max="75" placeholder="$0 (max $75)" />
       <span class="hint" id="loanHint">Interest: 20% per round (40% after R4).</span>
     </div>
     <div class="btn-row">
@@ -527,10 +527,10 @@ const TEAMS = [
 ];
 
 const BASE = {
-  pizza:    { cost: 4, sell: 8, name: "Pizza" },
-  burger:   { cost: 4, sell: 8, name: "Burger" },
-  lemonade: { cost: 2, sell: 5, name: "Lemonade" },
-  soda:     { cost: 2, sell: 5, name: "Soda" },
+  pizza:    { cost: 6, sell: 12, name: "Pizza" },
+  burger:   { cost: 6, sell: 12, name: "Burger" },
+  lemonade: { cost: 4, sell: 8,  name: "Lemonade" },
+  soda:     { cost: 4, sell: 8,  name: "Soda" },
 };
 
 const HEADLINES = [
@@ -538,23 +538,23 @@ const HEADLINES = [
     body: "A normal day in Austin. Tourists wander South Congress. No major events.",
     effects: "Base prices apply. No demand shifts. Learn the loop." },
   { r: 2, tag: "Demand Shift", title: "Heat Wave Hits Austin",
-    body: "Temperatures hit 108°F. People want cold drinks; hot food sales drop.",
-    effects: "Lemonade +$3 sell · Soda +$2 · Pizza -$1 · Burger -$1" },
+    body: "Temperatures hit 108°F. People want cold drinks; hot food sales drop hard.",
+    effects: "Lemonade +$5 sell · Soda +$4 · Pizza -$4 · Burger -$4" },
   { r: 3, tag: "Price Ceiling", title: "City Council: Soda Price Ceiling",
-    body: "City Council caps soda sales at $5 per unit. Market wanted higher.",
-    effects: "Soda sell price CAPPED at $5. Expect a shortage." },
+    body: "City Council caps soda sales at $6 per unit. Market wanted higher.",
+    effects: "Soda sell price CAPPED at $6. Expect a shortage." },
   { r: 4, tag: "Inflation Shock", title: "Supply Chain Crisis + Inflation",
-    body: "Wheat, beef, and CO2 shortages spike costs everywhere.",
-    effects: "ALL production costs +50%. Loan interest rate jumps to 40%." },
+    body: "Wheat, beef, and CO2 shortages spike costs — but JUST this round.",
+    effects: "ALL production costs +50% (R4 only). Loan interest rate jumps to 40% (stays)." },
   { r: 5, tag: "Excise Tax", title: "New Sin Tax on Burgers",
-    body: "$2/unit tax on burgers to fund school lunches.",
-    effects: "Burger sellers pay $2 per unit sold (auto-subtracted)." },
+    body: "$3/unit tax on burgers to fund school lunches.",
+    effects: "Burger sellers pay $3 per unit sold (auto-subtracted)." },
   { r: 6, tag: "Subsidy + Boom", title: "Lemonade Subsidy + ACL Festival",
     body: "Lemon subsidy passes; ACL Festival brings 75K visitors.",
-    effects: "Lemonade cost -$2/unit (auto-applied) · All goods +$1 sell." },
+    effects: "Lemonade cost -$2/unit (auto) · Lemonade/Soda +$3 sell · Pizza/Burger +$2 sell." },
   { r: 7, tag: "Recession + Payback", title: "Recession Fears + Final Push",
-    body: "Fed signals recession. Loans are called in. Close out strong.",
-    effects: "Demand prices -$2 across all goods. Unpaid loans cost 2x at game end." },
+    body: "Fed signals recession. Premium goods hit hardest. Loans are called in.",
+    effects: "Pizza/Burger -$4 sell · Lemonade/Soda -$2 sell · All loans must be repaid." },
 ];
 
 /* =========================================================
@@ -578,7 +578,7 @@ const defaultState = () => ({
   currentRound: 1,
   rounds: Array.from({ length: 7 }, () => blankRound()),
   loans: [], // {id, principal, takenRound, ratePct, owed, paid, paidRound}
-  startCash: 50,
+  startCash: 75,
 });
 
 let TEAM = "red";
@@ -623,16 +623,19 @@ function unitCost(focus, roundIdx) {
   if (!focus) return 0;
   const base = BASE[focus].cost;
   const streak = streakBefore(roundIdx, focus);
-  // R1 of focus = base, R2 same = -1, R3+ same = -2 (floor)
+  // R1 of focus = base, R2 same = -1, R3+ same = -2
   let discount = 0;
   if (streak === 1) discount = 1;
   else if (streak >= 2) discount = 2;
-  let cost = Math.max(base - discount, 1); // floor of $1
+  let cost = base - discount;
 
-  // R4 inflation: +50%
-  if (roundIdx + 1 >= 4) cost = cost * 1.5;
-  // R6 lemonade subsidy: -$2 (applies only to lemonade, from R6 onward? Spec says R6 event)
-  if (roundIdx + 1 === 6 && focus === "lemonade") cost = Math.max(cost - 2, 1);
+  // R4 inflation: +50% (R4 ONLY, one-round shock)
+  if (roundIdx + 1 === 4) cost = cost * 1.5;
+  // R6 lemonade subsidy: -$2 (R6 only)
+  if (roundIdx + 1 === 6 && focus === "lemonade") cost = cost - 2;
+
+  // FLOOR at $2 — costs never go below this
+  cost = Math.max(cost, 2);
 
   return Math.round(cost * 100) / 100;
 }
@@ -796,7 +799,7 @@ function renderLoans() {
   });
   // Loan rate hint
   const r = rateForRound(S.currentRound);
-  $("loanHint").textContent = `This round: ${r}% interest. Available from R2+. Max $50 per loan.`;
+  $("loanHint").textContent = `This round: ${r}% interest. Available from R2+. Max $75 per loan.`;
 }
 
 function renderHistory() {
@@ -852,7 +855,7 @@ function renderCalc() {
   const cpu = unitCost(focus, S.currentRound - 1);
   const totalCost = cpu * made;
   const revenue = price * sold;
-  const tax = (S.currentRound === 5 && focus === "burger") ? sold * 2 : 0;
+  const tax = (S.currentRound === 5 && focus === "burger") ? sold * 3 : 0;
   const profit = revenue - totalCost - tax;
 
   // Streak label
@@ -864,17 +867,31 @@ function renderCalc() {
       : `${streak + 1}-round streak (–$2 discount, floor)`;
   $("streakHint").textContent = streakLabel + ".";
 
-  // Sell hint: indicate base price + headline adjustment
+  // Sell hint: base price + headline adjustment for each round
   const base = BASE[focus].sell;
   let adj = 0;
+  let specialNote = "";
+
   if (S.currentRound === 2) {
-    adj = focus === "lemonade" ? 3 : focus === "soda" ? 2 : -1;
+    // Heat wave
+    if (focus === "lemonade") adj = +5;
+    else if (focus === "soda") adj = +4;
+    else if (focus === "pizza" || focus === "burger") adj = -4;
   } else if (S.currentRound === 3 && focus === "soda") {
-    $("sellHint").textContent = `Cap: $5 max for soda this round. Base $${base}.`;
+    specialNote = `Cap: $6 max for soda this round. Base $${base}.`;
+  } else if (S.currentRound === 6) {
+    // Festival
+    if (focus === "lemonade" || focus === "soda") adj = +3;
+    else adj = +2;
+  } else if (S.currentRound === 7) {
+    // Recession — premium hurt more
+    if (focus === "pizza" || focus === "burger") adj = -4;
+    else adj = -2;
   }
-  if (S.currentRound === 6) adj += 1; // festival demand boost across all
-  if (S.currentRound === 7) adj -= 2; // recession
-  if (S.currentRound !== 3 || focus !== "soda") {
+
+  if (specialNote) {
+    $("sellHint").textContent = specialNote;
+  } else {
     $("sellHint").textContent = `Suggested: $${(base + adj).toFixed(2)} (base $${base} ${adj >= 0 ? "+" : ""}${adj} adj).`;
   }
 
@@ -893,7 +910,7 @@ function renderCalc() {
     </div>
     ${tax > 0 ? `
     <div class="calc-line">
-      <span>R5 burger tax: ${sold} × $2</span>
+      <span>R5 burger tax: ${sold} × $3</span>
       <span class="mono neg">–$${tax.toFixed(2)}</span>
     </div>` : ""}
     <div class="calc-line total">
@@ -942,7 +959,7 @@ function commitRound() {
   const cpu = unitCost(focus, S.currentRound - 1);
   const totalCost = cpu * made;
   const revenue = price * sold;
-  const tax = (S.currentRound === 5 && focus === "burger") ? sold * 2 : 0;
+  const tax = (S.currentRound === 5 && focus === "burger") ? sold * 3 : 0;
 
   // Loan interest auto-deducted on commit:
   // For each unpaid loan, the principal compounds; we deduct interest accrued THIS round.
@@ -992,7 +1009,7 @@ function clearRound() {
 function takeLoan() {
   const amt = parseFloat($("loanAmt").value) || 0;
   if (amt <= 0) { toast("Enter a loan amount."); return; }
-  if (amt > 50) { toast("Max loan = $50."); return; }
+  if (amt > 75) { toast("Max loan = $75."); return; }
   if (S.currentRound < 2) { toast("Loans available starting Round 2."); return; }
   const id = "L" + Date.now();
   S.loans.push({
