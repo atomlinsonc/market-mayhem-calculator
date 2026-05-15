@@ -1,0 +1,1066 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<title>Market Mayhem — Game Calculator</title>
+<style>
+  /* ============ DESIGN TOKENS ============ */
+  :root {
+    --navy:   #1A2744;
+    --navy-2: #243353;
+    --navy-3: #2e3f63;
+    --gold:   #C8A951;
+    --gold-2: #d9bd6e;
+    --teal:   #3B8E8E;
+    --teal-2: #4ea7a7;
+    --red:    #d04848;
+    --green:  #5BAE6A;
+    --cream:  #F5F1E8;
+    --paper:  #fbf9f3;
+    --ink:    #15233f;
+    --grey:   #98a3bd;
+    --line:   rgba(255,255,255,0.08);
+    --line-strong: rgba(255,255,255,0.18);
+  }
+
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    background:
+      radial-gradient(1200px 600px at 80% -200px, rgba(200,169,81,0.10), transparent 60%),
+      radial-gradient(900px 500px at 0% 100%, rgba(59,142,142,0.10), transparent 70%),
+      linear-gradient(180deg, #0f1a30 0%, var(--navy) 100%);
+    color: var(--cream);
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    min-height: 100vh;
+    padding: 16px;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .mono { font-family: 'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, monospace; }
+
+  /* ============ TOP BAR ============ */
+  .topbar {
+    display: flex; flex-wrap: wrap; gap: 12px;
+    align-items: center; justify-content: space-between;
+    padding: 12px 18px;
+    background: linear-gradient(180deg, rgba(0,0,0,0.25), rgba(0,0,0,0));
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    margin-bottom: 16px;
+  }
+  .brand {
+    display: flex; align-items: center; gap: 12px;
+  }
+  .brand-mark {
+    width: 38px; height: 38px; border-radius: 10px;
+    background: linear-gradient(135deg, var(--gold), var(--gold-2));
+    display: grid; place-items: center;
+    color: var(--navy); font-weight: 900; font-size: 18px;
+    box-shadow: 0 8px 24px rgba(200,169,81,0.25);
+  }
+  .brand-text { line-height: 1.15; }
+  .brand-text .t1 {
+    font-weight: 900; letter-spacing: 0.04em; font-size: 13px; color: var(--gold);
+  }
+  .brand-text .t2 {
+    font-weight: 800; font-size: 18px; color: #fff; letter-spacing: 0.02em;
+  }
+
+  .team-select-wrap {
+    display: flex; align-items: center; gap: 10px;
+  }
+  .team-select-wrap label {
+    font-size: 11px; color: var(--grey); text-transform: uppercase; letter-spacing: 0.12em;
+  }
+  select.team-select {
+    appearance: none;
+    background: var(--navy-2);
+    color: #fff;
+    border: 1px solid var(--line-strong);
+    padding: 8px 32px 8px 14px;
+    border-radius: 10px;
+    font-size: 14px; font-weight: 700;
+    cursor: pointer;
+    background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'><path d='M1 1l5 5 5-5' stroke='%23C8A951' stroke-width='2' fill='none' stroke-linecap='round' stroke-linejoin='round'/></svg>");
+    background-repeat: no-repeat;
+    background-position: right 12px center;
+  }
+  .reset-btn {
+    background: transparent;
+    color: var(--grey);
+    border: 1px solid var(--line-strong);
+    padding: 8px 12px;
+    border-radius: 10px;
+    font-size: 12px;
+    cursor: pointer;
+    transition: all 0.15s ease;
+  }
+  .reset-btn:hover { color: var(--red); border-color: var(--red); }
+
+  /* ============ DASHBOARD GRID ============ */
+  .grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 14px;
+  }
+  @media (min-width: 900px) {
+    .grid { grid-template-columns: 1fr 1fr 1fr; }
+    .span-2 { grid-column: span 2; }
+    .span-3 { grid-column: span 3; }
+  }
+
+  .card {
+    background: linear-gradient(180deg, var(--navy-2), var(--navy));
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    padding: 16px;
+  }
+  .card h3 {
+    margin: 0 0 10px 0;
+    font-size: 11px; letter-spacing: 0.16em; text-transform: uppercase;
+    color: var(--gold); font-weight: 800;
+    display: flex; align-items: center; gap: 8px;
+  }
+  .card h3 .dot {
+    width: 6px; height: 6px; border-radius: 50%;
+    background: var(--gold); box-shadow: 0 0 10px var(--gold);
+  }
+
+  /* ============ KPI ROW ============ */
+  .kpi-row {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 10px;
+  }
+  @media (min-width: 600px) {
+    .kpi-row { grid-template-columns: repeat(4, 1fr); }
+  }
+  .kpi {
+    background: var(--navy);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    padding: 14px;
+    position: relative;
+    overflow: hidden;
+  }
+  .kpi::before {
+    content: ''; position: absolute; left: 0; top: 0; bottom: 0;
+    width: 3px; background: var(--gold);
+  }
+  .kpi.cash::before  { background: var(--gold); }
+  .kpi.round::before { background: var(--teal); }
+  .kpi.spec::before  { background: var(--green); }
+  .kpi.debt::before  { background: var(--red); }
+  .kpi-label {
+    font-size: 10px; color: var(--grey); text-transform: uppercase; letter-spacing: 0.16em;
+  }
+  .kpi-value {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 26px; font-weight: 800; color: #fff;
+    margin-top: 4px;
+  }
+  .kpi-sub {
+    font-size: 11px; color: var(--grey); margin-top: 2px;
+  }
+  .kpi.debt .kpi-value { color: var(--red); }
+  .kpi.cash .kpi-value { color: var(--gold); }
+
+  /* ============ ROUND CONTROL ============ */
+  .round-tabs {
+    display: flex; gap: 6px; overflow-x: auto;
+    padding-bottom: 4px; margin-bottom: 12px;
+    scrollbar-width: thin;
+  }
+  .round-tabs button {
+    flex-shrink: 0;
+    background: var(--navy);
+    color: var(--grey);
+    border: 1px solid var(--line);
+    padding: 8px 14px;
+    border-radius: 10px;
+    font-size: 13px; font-weight: 700; font-family: inherit;
+    cursor: pointer;
+    transition: all 0.15s ease;
+  }
+  .round-tabs button:hover { color: #fff; border-color: var(--line-strong); }
+  .round-tabs button.active {
+    background: var(--gold); color: var(--navy);
+    border-color: var(--gold);
+    box-shadow: 0 6px 20px rgba(200,169,81,0.3);
+  }
+  .round-tabs button.done {
+    background: var(--navy-3);
+    color: var(--green);
+    border-color: rgba(91,174,106,0.3);
+  }
+  .round-tabs button.done.active {
+    background: var(--gold); color: var(--navy);
+  }
+
+  /* ============ HEADLINE CARD ============ */
+  .headline {
+    background: linear-gradient(135deg, var(--teal), var(--navy-3));
+    border-radius: 12px;
+    padding: 16px;
+    margin-bottom: 14px;
+    border: 1px solid var(--line);
+  }
+  .headline .tag {
+    display: inline-block;
+    background: rgba(0,0,0,0.3);
+    color: var(--gold); font-weight: 800;
+    font-size: 10px; letter-spacing: 0.16em;
+    padding: 4px 10px; border-radius: 6px;
+    text-transform: uppercase;
+  }
+  .headline .title {
+    font-size: 18px; font-weight: 800; color: #fff;
+    margin: 8px 0 6px 0;
+  }
+  .headline .body { font-size: 13px; color: var(--cream); margin-bottom: 8px; line-height: 1.4; }
+  .headline .effects {
+    background: rgba(0,0,0,0.25); border-radius: 8px;
+    padding: 10px 12px; font-size: 12px;
+    color: var(--gold-2); font-weight: 600;
+  }
+
+  /* ============ INPUT GROUP ============ */
+  .input-block {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+  @media (min-width: 700px) {
+    .input-block { grid-template-columns: 1fr 1fr; }
+  }
+  .field {
+    display: flex; flex-direction: column; gap: 4px;
+  }
+  .field label {
+    font-size: 10px; color: var(--grey); text-transform: uppercase;
+    letter-spacing: 0.14em; font-weight: 700;
+  }
+  .field input, .field select {
+    background: var(--navy);
+    color: #fff;
+    border: 1px solid var(--line-strong);
+    padding: 10px 12px;
+    border-radius: 10px;
+    font-size: 15px; font-family: inherit;
+    width: 100%;
+  }
+  .field input:focus, .field select:focus {
+    outline: none; border-color: var(--gold);
+    box-shadow: 0 0 0 3px rgba(200,169,81,0.15);
+  }
+  .field .hint {
+    font-size: 10px; color: var(--grey); margin-top: 2px; font-style: italic;
+  }
+
+  /* ============ CALCULATION DISPLAY ============ */
+  .calc-out {
+    background: var(--navy);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 12px;
+    margin-top: 12px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 13px;
+  }
+  .calc-line {
+    display: flex; justify-content: space-between;
+    padding: 4px 0; color: var(--cream);
+  }
+  .calc-line + .calc-line { border-top: 1px dashed var(--line); }
+  .calc-line.total {
+    margin-top: 8px; padding-top: 10px;
+    border-top: 1px solid var(--gold) !important;
+    font-weight: 800; color: var(--gold);
+    font-size: 16px;
+  }
+  .calc-line .neg { color: var(--red); }
+  .calc-line .pos { color: var(--green); }
+
+  /* ============ BUTTONS ============ */
+  .btn-row { display: flex; gap: 10px; margin-top: 14px; flex-wrap: wrap; }
+  .btn {
+    flex: 1; min-width: 140px;
+    background: var(--gold);
+    color: var(--navy);
+    border: none;
+    padding: 12px 16px;
+    border-radius: 10px;
+    font-size: 14px; font-weight: 800; font-family: inherit;
+    cursor: pointer;
+    transition: transform 0.1s ease, box-shadow 0.15s ease;
+  }
+  .btn:hover:not(:disabled) {
+    transform: translateY(-1px);
+    box-shadow: 0 8px 24px rgba(200,169,81,0.3);
+  }
+  .btn:active { transform: translateY(0); }
+  .btn:disabled { opacity: 0.4; cursor: not-allowed; }
+  .btn.ghost {
+    background: transparent;
+    color: var(--cream);
+    border: 1px solid var(--line-strong);
+  }
+  .btn.ghost:hover:not(:disabled) {
+    color: #fff; border-color: #fff;
+    box-shadow: none;
+  }
+  .btn.danger { background: var(--red); color: #fff; }
+
+  /* ============ LOAN PANEL ============ */
+  .loan-list {
+    margin-top: 10px;
+    display: flex; flex-direction: column; gap: 6px;
+  }
+  .loan-item {
+    background: var(--navy);
+    border: 1px solid var(--line);
+    border-left: 3px solid var(--red);
+    border-radius: 8px;
+    padding: 10px 12px;
+    display: flex; justify-content: space-between;
+    align-items: center; flex-wrap: wrap; gap: 6px;
+    font-size: 13px;
+  }
+  .loan-item .principal { font-weight: 700; color: var(--cream); }
+  .loan-item .interest { font-size: 11px; color: var(--grey); margin-top: 2px; }
+  .loan-item .owed { font-family: 'JetBrains Mono', monospace; font-weight: 800; color: var(--red); }
+  .loan-item.paid { border-left-color: var(--green); opacity: 0.6; }
+  .loan-item.paid .owed { color: var(--green); text-decoration: line-through; }
+  .pay-btn {
+    background: var(--green); color: var(--navy);
+    border: none; padding: 6px 12px; border-radius: 6px;
+    font-size: 12px; font-weight: 800; cursor: pointer;
+  }
+
+  /* ============ HISTORY ============ */
+  table.history {
+    width: 100%; border-collapse: collapse;
+    font-size: 12px;
+    margin-top: 6px;
+  }
+  table.history th {
+    text-align: left; font-weight: 700; color: var(--gold);
+    padding: 6px 8px; border-bottom: 1px solid var(--line-strong);
+    font-size: 10px; text-transform: uppercase; letter-spacing: 0.1em;
+  }
+  table.history td {
+    padding: 8px; border-bottom: 1px solid var(--line); color: var(--cream);
+  }
+  table.history .focus { font-weight: 700; color: var(--gold); }
+  table.history .cash  { font-family: monospace; font-weight: 700; color: #fff; }
+
+  /* ============ TOAST ============ */
+  .toast {
+    position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%);
+    background: var(--gold); color: var(--navy);
+    padding: 10px 18px; border-radius: 10px;
+    font-weight: 800; font-size: 13px;
+    box-shadow: 0 12px 36px rgba(0,0,0,0.4);
+    z-index: 100;
+    opacity: 0; transition: opacity 0.25s ease;
+    pointer-events: none;
+  }
+  .toast.show { opacity: 1; }
+
+  /* ============ EMPTY / INFO STATES ============ */
+  .empty {
+    color: var(--grey); font-style: italic; font-size: 12px;
+    padding: 12px; text-align: center;
+  }
+
+  /* ============ SECTION HEADERS WITHIN CARDS ============ */
+  .sub {
+    font-size: 10px; letter-spacing: 0.14em; text-transform: uppercase;
+    color: var(--grey); font-weight: 700; margin-top: 12px; margin-bottom: 6px;
+  }
+</style>
+</head>
+<body>
+
+<!-- TOP BAR -->
+<div class="topbar">
+  <div class="brand">
+    <div class="brand-mark">$</div>
+    <div class="brand-text">
+      <div class="t1">MARKET MAYHEM</div>
+      <div class="t2">Restaurant Wars — Team Calculator</div>
+    </div>
+  </div>
+  <div class="team-select-wrap">
+    <label>TEAM</label>
+    <select id="teamSelect" class="team-select"></select>
+    <button id="resetBtn" class="reset-btn">Reset Team</button>
+  </div>
+</div>
+
+<!-- KPI ROW -->
+<div class="kpi-row" style="margin-bottom: 14px;">
+  <div class="kpi cash">
+    <div class="kpi-label">CASH ON HAND</div>
+    <div class="kpi-value" id="kpiCash">$50</div>
+    <div class="kpi-sub" id="kpiCashSub">starting capital</div>
+  </div>
+  <div class="kpi round">
+    <div class="kpi-label">CURRENT ROUND</div>
+    <div class="kpi-value" id="kpiRound">1 / 7</div>
+    <div class="kpi-sub" id="kpiRoundSub">—</div>
+  </div>
+  <div class="kpi spec">
+    <div class="kpi-label">SPECIALIZATION</div>
+    <div class="kpi-value" id="kpiSpec">—</div>
+    <div class="kpi-sub" id="kpiSpecSub">no streak yet</div>
+  </div>
+  <div class="kpi debt">
+    <div class="kpi-label">TOTAL DEBT</div>
+    <div class="kpi-value" id="kpiDebt">$0</div>
+    <div class="kpi-sub" id="kpiDebtSub">no active loans</div>
+  </div>
+</div>
+
+<!-- ROUND TABS -->
+<div class="round-tabs" id="roundTabs"></div>
+
+<!-- MAIN GRID -->
+<div class="grid">
+
+  <!-- THIS ROUND -->
+  <div class="card span-2">
+    <h3><span class="dot"></span>THIS ROUND</h3>
+
+    <div class="headline" id="headlineBox"></div>
+
+    <div class="input-block">
+      <div class="field">
+        <label>FOCUS GOOD</label>
+        <select id="focusGood">
+          <option value="">-- Choose --</option>
+          <option value="pizza">Pizza   (base $4 cost → $8 sell)</option>
+          <option value="burger">Burger   (base $4 cost → $8 sell)</option>
+          <option value="lemonade">Lemonade   (base $2 cost → $5 sell)</option>
+          <option value="soda">Soda   (base $2 cost → $5 sell)</option>
+        </select>
+        <span class="hint" id="streakHint">First time? Cost = base price.</span>
+      </div>
+      <div class="field">
+        <label>UNITS PRODUCED</label>
+        <input type="number" id="unitsMade" min="0" max="30" placeholder="0" />
+        <span class="hint">Max ~30 per good across whole class — check supply!</span>
+      </div>
+      <div class="field">
+        <label>UNITS SOLD (BACK TO MARKET)</label>
+        <input type="number" id="unitsSold" min="0" placeholder="0" />
+        <span class="hint">Can be less than made (waste) or include trades-in.</span>
+      </div>
+      <div class="field">
+        <label>SELL PRICE / UNIT ($)</label>
+        <input type="number" id="sellPrice" min="0" step="0.5" placeholder="0" />
+        <span class="hint" id="sellHint">Use base + headline adjustment.</span>
+      </div>
+    </div>
+
+    <!-- CALCULATION READOUT -->
+    <div class="calc-out" id="calcOut"></div>
+
+    <div class="btn-row">
+      <button id="commitBtn" class="btn">Commit Round →</button>
+      <button id="clearRoundBtn" class="btn ghost">Clear Inputs</button>
+    </div>
+  </div>
+
+  <!-- LOAN PANEL -->
+  <div class="card">
+    <h3><span class="dot"></span>LOAN OFFICE</h3>
+    <div class="field">
+      <label>BORROW AMOUNT</label>
+      <input type="number" id="loanAmt" min="0" max="50" placeholder="$0 (max $50)" />
+      <span class="hint" id="loanHint">Interest: 20% per round (40% after R4).</span>
+    </div>
+    <div class="btn-row">
+      <button id="borrowBtn" class="btn">Take Loan</button>
+    </div>
+    <div class="sub">Active Loans</div>
+    <div class="loan-list" id="loanList"></div>
+  </div>
+
+  <!-- HISTORY -->
+  <div class="card span-3">
+    <h3><span class="dot"></span>ROUND HISTORY</h3>
+    <table class="history" id="historyTable">
+      <thead>
+        <tr>
+          <th>R#</th>
+          <th>Focus</th>
+          <th>Made</th>
+          <th>Sold</th>
+          <th>Revenue</th>
+          <th>Costs</th>
+          <th>Loan Int.</th>
+          <th>End Cash</th>
+          <th>Notes</th>
+        </tr>
+      </thead>
+      <tbody id="historyBody"></tbody>
+    </table>
+  </div>
+
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+/* =========================================================
+   GAME DATA
+   ========================================================= */
+const TEAMS = [
+  { id: "red",    name: "🔴 Red Jaguars" },
+  { id: "blue",   name: "🔵 Blue Barracudas" },
+  { id: "green",  name: "🟢 Green Monkeys" },
+  { id: "orange", name: "🟠 Orange Iguanas" },
+  { id: "purple", name: "🟣 Purple Parrots" },
+];
+
+const BASE = {
+  pizza:    { cost: 4, sell: 8, name: "Pizza" },
+  burger:   { cost: 4, sell: 8, name: "Burger" },
+  lemonade: { cost: 2, sell: 5, name: "Lemonade" },
+  soda:     { cost: 2, sell: 5, name: "Soda" },
+};
+
+const HEADLINES = [
+  { r: 1, tag: "Learning Round", title: "Quiet Opening Day",
+    body: "A normal day in Austin. Tourists wander South Congress. No major events.",
+    effects: "Base prices apply. No demand shifts. Learn the loop." },
+  { r: 2, tag: "Demand Shift", title: "Heat Wave Hits Austin",
+    body: "Temperatures hit 108°F. People want cold drinks; hot food sales drop.",
+    effects: "Lemonade +$3 sell · Soda +$2 · Pizza -$1 · Burger -$1" },
+  { r: 3, tag: "Price Ceiling", title: "City Council: Soda Price Ceiling",
+    body: "City Council caps soda sales at $5 per unit. Market wanted higher.",
+    effects: "Soda sell price CAPPED at $5. Expect a shortage." },
+  { r: 4, tag: "Inflation Shock", title: "Supply Chain Crisis + Inflation",
+    body: "Wheat, beef, and CO2 shortages spike costs everywhere.",
+    effects: "ALL production costs +50%. Loan interest rate jumps to 40%." },
+  { r: 5, tag: "Excise Tax", title: "New Sin Tax on Burgers",
+    body: "$2/unit tax on burgers to fund school lunches.",
+    effects: "Burger sellers pay $2 per unit sold (auto-subtracted)." },
+  { r: 6, tag: "Subsidy + Boom", title: "Lemonade Subsidy + ACL Festival",
+    body: "Lemon subsidy passes; ACL Festival brings 75K visitors.",
+    effects: "Lemonade cost -$2/unit (auto-applied) · All goods +$1 sell." },
+  { r: 7, tag: "Recession + Payback", title: "Recession Fears + Final Push",
+    body: "Fed signals recession. Loans are called in. Close out strong.",
+    effects: "Demand prices -$2 across all goods. Unpaid loans cost 2x at game end." },
+];
+
+/* =========================================================
+   STATE
+   ========================================================= */
+const blankRound = () => ({
+  focus: "",
+  unitsMade: 0,
+  unitsSold: 0,
+  sellPrice: 0,
+  committed: false,
+  revenue: 0,
+  costs: 0,
+  taxes: 0,
+  loanInterest: 0,
+  endCash: null,
+  costPerUnit: 0,
+});
+
+const defaultState = () => ({
+  currentRound: 1,
+  rounds: Array.from({ length: 7 }, () => blankRound()),
+  loans: [], // {id, principal, takenRound, ratePct, owed, paid, paidRound}
+  startCash: 50,
+});
+
+let TEAM = "red";
+let S = defaultState();
+
+/* =========================================================
+   STORAGE
+   ========================================================= */
+const storageKey = (team) => `mm-team-${team}`;
+
+async function loadTeam(team) {
+  try {
+    const res = await window.storage.get(storageKey(team));
+    S = res ? JSON.parse(res.value) : defaultState();
+  } catch (e) {
+    S = defaultState();
+  }
+}
+async function saveTeam() {
+  try {
+    await window.storage.set(storageKey(TEAM), JSON.stringify(S));
+  } catch (e) { console.warn("save failed", e); }
+}
+
+/* =========================================================
+   GAME LOGIC
+   ========================================================= */
+// Specialization streak: count back from current round (exclusive of current)
+// for consecutive committed rounds with the same focus
+function streakBefore(roundIdx, focus) {
+  if (!focus) return 0;
+  let s = 0;
+  for (let i = roundIdx - 1; i >= 0; i--) {
+    if (S.rounds[i].committed && S.rounds[i].focus === focus) s++;
+    else break;
+  }
+  return s;
+}
+
+// Cost per unit applying specialization curve + inflation + subsidy
+function unitCost(focus, roundIdx) {
+  if (!focus) return 0;
+  const base = BASE[focus].cost;
+  const streak = streakBefore(roundIdx, focus);
+  // R1 of focus = base, R2 same = -1, R3+ same = -2 (floor)
+  let discount = 0;
+  if (streak === 1) discount = 1;
+  else if (streak >= 2) discount = 2;
+  let cost = Math.max(base - discount, 1); // floor of $1
+
+  // R4 inflation: +50%
+  if (roundIdx + 1 >= 4) cost = cost * 1.5;
+  // R6 lemonade subsidy: -$2 (applies only to lemonade, from R6 onward? Spec says R6 event)
+  if (roundIdx + 1 === 6 && focus === "lemonade") cost = Math.max(cost - 2, 1);
+
+  return Math.round(cost * 100) / 100;
+}
+
+// Loan interest rate by round
+function rateForRound(takenRound) {
+  return takenRound >= 4 ? 40 : 20;
+}
+
+// Compute current owed (compounding) for a loan
+function loanOwed(loan, asOfRound) {
+  if (loan.paid) return 0;
+  const rounds = Math.max(0, asOfRound - loan.takenRound);
+  return Math.round(loan.principal * Math.pow(1 + loan.ratePct/100, rounds) * 100) / 100;
+}
+
+// Sum of current owed across all unpaid loans
+function totalDebt() {
+  return S.loans.reduce((sum, L) => sum + loanOwed(L, S.currentRound), 0);
+}
+
+// Compute end-cash up to a given round (inclusive)
+function cashAfter(roundIdx) {
+  let c = S.startCash;
+  for (let i = 0; i <= roundIdx; i++) {
+    const r = S.rounds[i];
+    if (!r.committed) continue;
+    c += (r.revenue - r.costs - r.taxes - r.loanInterest);
+    // Loan principal taken in this round adds to cash
+    S.loans.forEach(L => {
+      if (L.takenRound === i + 1) c += L.principal;
+      if (L.paid && L.paidRound === i + 1) c -= L.paidAmount;
+    });
+  }
+  return Math.round(c * 100) / 100;
+}
+
+// Cash available NOW (before current round commit)
+function liveCash() {
+  if (S.currentRound === 1) {
+    let c = S.startCash;
+    S.loans.forEach(L => {
+      if (L.takenRound === 1) c += L.principal;
+      if (L.paid && L.paidRound === 1) c -= L.paidAmount;
+    });
+    return Math.round(c * 100) / 100;
+  }
+  // After previous round commits, plus any loans/repays in current round
+  let c = cashAfter(S.currentRound - 2);
+  S.loans.forEach(L => {
+    if (L.takenRound === S.currentRound) c += L.principal;
+    if (L.paid && L.paidRound === S.currentRound) c -= L.paidAmount;
+  });
+  return Math.round(c * 100) / 100;
+}
+
+/* =========================================================
+   RENDER
+   ========================================================= */
+const $ = (id) => document.getElementById(id);
+
+function renderTeamSelect() {
+  const sel = $("teamSelect");
+  sel.innerHTML = TEAMS.map(t => `<option value="${t.id}">${t.name}</option>`).join("");
+  sel.value = TEAM;
+}
+
+function renderKPIs() {
+  $("kpiCash").textContent = "$" + liveCash().toFixed(2);
+  $("kpiRound").textContent = `${S.currentRound} / 7`;
+  $("kpiRoundSub").textContent = HEADLINES[S.currentRound - 1].title;
+
+  // Specialization streak: look at consecutive prior rounds with same focus, plus current pending focus
+  const curFocus = $("focusGood") ? $("focusGood").value : "";
+  let displayFocus = "";
+  let displayStreak = 0;
+  // Walk back from current round to find the most recent committed focus streak
+  for (let i = S.currentRound - 2; i >= 0; i--) {
+    if (S.rounds[i].committed) {
+      displayFocus = S.rounds[i].focus;
+      displayStreak = 1;
+      for (let j = i - 1; j >= 0; j--) {
+        if (S.rounds[j].committed && S.rounds[j].focus === displayFocus) displayStreak++;
+        else break;
+      }
+      break;
+    }
+  }
+  if (curFocus && displayFocus === curFocus) displayStreak += 1;
+  else if (curFocus) { displayFocus = curFocus; displayStreak = 1; }
+
+  if (displayFocus) {
+    $("kpiSpec").textContent = BASE[displayFocus].name;
+    const cost = unitCost(displayFocus, S.currentRound - 1);
+    $("kpiSpecSub").textContent = `${displayStreak}× streak · $${cost.toFixed(2)}/unit cost`;
+  } else {
+    $("kpiSpec").textContent = "—";
+    $("kpiSpecSub").textContent = "pick a focus good below";
+  }
+
+  const debt = totalDebt();
+  $("kpiDebt").textContent = "$" + debt.toFixed(2);
+  const active = S.loans.filter(L => !L.paid).length;
+  $("kpiDebtSub").textContent = active === 0
+    ? "no active loans"
+    : `${active} active loan${active === 1 ? "" : "s"}`;
+}
+
+function renderRoundTabs() {
+  const html = HEADLINES.map(h => {
+    const cls = [
+      S.currentRound === h.r ? "active" : "",
+      S.rounds[h.r - 1].committed ? "done" : "",
+    ].join(" ").trim();
+    return `<button class="${cls}" data-r="${h.r}">R${h.r}</button>`;
+  }).join("");
+  $("roundTabs").innerHTML = html;
+  $("roundTabs").querySelectorAll("button").forEach(b => {
+    b.onclick = () => {
+      S.currentRound = parseInt(b.dataset.r);
+      loadRoundIntoForm();
+      saveTeam();
+      renderAll();
+    };
+  });
+}
+
+function renderHeadline() {
+  const h = HEADLINES[S.currentRound - 1];
+  $("headlineBox").innerHTML = `
+    <div class="tag">Round ${h.r} · ${h.tag}</div>
+    <div class="title">${h.title}</div>
+    <div class="body">${h.body}</div>
+    <div class="effects">${h.effects}</div>
+  `;
+}
+
+function renderLoans() {
+  const list = $("loanList");
+  if (S.loans.length === 0) {
+    list.innerHTML = '<div class="empty">No loans yet. CFO: borrow only if profit math works out.</div>';
+    return;
+  }
+  list.innerHTML = S.loans.map(L => {
+    const owed = loanOwed(L, S.currentRound);
+    return `
+      <div class="loan-item ${L.paid ? 'paid' : ''}">
+        <div>
+          <div class="principal">$${L.principal} @ ${L.ratePct}% · R${L.takenRound}</div>
+          <div class="interest">${L.paid ? `Paid in R${L.paidRound}: $${L.paidAmount.toFixed(2)}` : `Owe now: $${owed.toFixed(2)}`}</div>
+        </div>
+        <div style="display:flex; gap:6px; align-items:center;">
+          <span class="owed">$${(L.paid ? L.paidAmount : owed).toFixed(2)}</span>
+          ${L.paid ? '' : `<button class="pay-btn" data-id="${L.id}">Repay</button>`}
+        </div>
+      </div>
+    `;
+  }).join("");
+  list.querySelectorAll(".pay-btn").forEach(b => {
+    b.onclick = () => repayLoan(b.dataset.id);
+  });
+  // Loan rate hint
+  const r = rateForRound(S.currentRound);
+  $("loanHint").textContent = `This round: ${r}% interest. Available from R2+. Max $50 per loan.`;
+}
+
+function renderHistory() {
+  const body = $("historyBody");
+  let runningCash = S.startCash;
+  const rows = S.rounds.map((r, i) => {
+    let loanIn = 0, loanOut = 0;
+    S.loans.forEach(L => {
+      if (L.takenRound === i + 1) loanIn += L.principal;
+      if (L.paid && L.paidRound === i + 1) loanOut += L.paidAmount;
+    });
+    if (r.committed) {
+      runningCash += loanIn - loanOut;
+      runningCash += (r.revenue - r.costs - r.taxes - r.loanInterest);
+    } else {
+      runningCash += loanIn - loanOut;
+    }
+    return { i, r, runningCash };
+  });
+
+  const visible = rows.filter(({r}) => r.committed);
+  if (visible.length === 0) {
+    body.innerHTML = '<tr><td colspan="9" class="empty">No rounds committed yet. Commit Round 1 below to start tracking history.</td></tr>';
+    return;
+  }
+  body.innerHTML = visible.map(({i, r, runningCash}) => `
+    <tr>
+      <td><strong>R${i+1}</strong></td>
+      <td class="focus">${r.focus ? BASE[r.focus].name : "—"}</td>
+      <td>${r.unitsMade}</td>
+      <td>${r.unitsSold}</td>
+      <td>$${r.revenue.toFixed(2)}</td>
+      <td>$${r.costs.toFixed(2)}</td>
+      <td>$${r.loanInterest.toFixed(2)}</td>
+      <td class="cash">$${runningCash.toFixed(2)}</td>
+      <td>${r.taxes > 0 ? `Tax: $${r.taxes.toFixed(2)}` : ""}</td>
+    </tr>
+  `).join("");
+}
+
+function renderCalc() {
+  const focus = $("focusGood").value;
+  const made = parseFloat($("unitsMade").value) || 0;
+  const sold = parseFloat($("unitsSold").value) || 0;
+  const price = parseFloat($("sellPrice").value) || 0;
+
+  const calc = $("calcOut");
+  if (!focus) {
+    calc.innerHTML = '<div class="empty" style="padding:8px;">Pick a focus good to see your cost & profit math.</div>';
+    return;
+  }
+
+  const cpu = unitCost(focus, S.currentRound - 1);
+  const totalCost = cpu * made;
+  const revenue = price * sold;
+  const tax = (S.currentRound === 5 && focus === "burger") ? sold * 2 : 0;
+  const profit = revenue - totalCost - tax;
+
+  // Streak label
+  const streak = streakBefore(S.currentRound - 1, focus);
+  const streakLabel = streak === 0
+    ? "first round on this good"
+    : streak === 1
+      ? "2nd straight round (–$1 discount)"
+      : `${streak + 1}-round streak (–$2 discount, floor)`;
+  $("streakHint").textContent = streakLabel + ".";
+
+  // Sell hint: indicate base price + headline adjustment
+  const base = BASE[focus].sell;
+  let adj = 0;
+  if (S.currentRound === 2) {
+    adj = focus === "lemonade" ? 3 : focus === "soda" ? 2 : -1;
+  } else if (S.currentRound === 3 && focus === "soda") {
+    $("sellHint").textContent = `Cap: $5 max for soda this round. Base $${base}.`;
+  }
+  if (S.currentRound === 6) adj += 1; // festival demand boost across all
+  if (S.currentRound === 7) adj -= 2; // recession
+  if (S.currentRound !== 3 || focus !== "soda") {
+    $("sellHint").textContent = `Suggested: $${(base + adj).toFixed(2)} (base $${base} ${adj >= 0 ? "+" : ""}${adj} adj).`;
+  }
+
+  calc.innerHTML = `
+    <div class="calc-line">
+      <span>Cost / unit (${BASE[focus].name})</span>
+      <span class="mono neg">$${cpu.toFixed(2)}</span>
+    </div>
+    <div class="calc-line">
+      <span>× Units made (${made})</span>
+      <span class="mono neg">–$${totalCost.toFixed(2)}</span>
+    </div>
+    <div class="calc-line">
+      <span>Revenue: ${sold} × $${price.toFixed(2)}</span>
+      <span class="mono pos">+$${revenue.toFixed(2)}</span>
+    </div>
+    ${tax > 0 ? `
+    <div class="calc-line">
+      <span>R5 burger tax: ${sold} × $2</span>
+      <span class="mono neg">–$${tax.toFixed(2)}</span>
+    </div>` : ""}
+    <div class="calc-line total">
+      <span>NET this round</span>
+      <span class="mono">${profit >= 0 ? "+" : "–"}$${Math.abs(profit).toFixed(2)}</span>
+    </div>
+  `;
+}
+
+function renderAll() {
+  renderTeamSelect();
+  renderKPIs();
+  renderRoundTabs();
+  renderHeadline();
+  renderLoans();
+  renderHistory();
+  renderCalc();
+}
+
+/* =========================================================
+   FORM HANDLING
+   ========================================================= */
+function loadRoundIntoForm() {
+  const r = S.rounds[S.currentRound - 1];
+  $("focusGood").value = r.focus || "";
+  $("unitsMade").value = r.unitsMade || "";
+  $("unitsSold").value = r.unitsSold || "";
+  $("sellPrice").value = r.sellPrice || "";
+
+  // Update commit button
+  const btn = $("commitBtn");
+  if (r.committed) {
+    btn.textContent = "✓ Round Committed (re-commit to overwrite)";
+  } else {
+    btn.textContent = "Commit Round →";
+  }
+}
+
+function commitRound() {
+  const focus = $("focusGood").value;
+  if (!focus) { toast("Pick a focus good first."); return; }
+  const made = parseFloat($("unitsMade").value) || 0;
+  const sold = parseFloat($("unitsSold").value) || 0;
+  const price = parseFloat($("sellPrice").value) || 0;
+
+  const cpu = unitCost(focus, S.currentRound - 1);
+  const totalCost = cpu * made;
+  const revenue = price * sold;
+  const tax = (S.currentRound === 5 && focus === "burger") ? sold * 2 : 0;
+
+  // Loan interest auto-deducted on commit:
+  // For each unpaid loan, the principal compounds; we deduct interest accrued THIS round.
+  // (Interest is the difference between owed-now and owed-at-start-of-round.)
+  let loanInt = 0;
+  S.loans.forEach(L => {
+    if (L.paid) return;
+    if (L.takenRound > S.currentRound) return;
+    const before = loanOwed(L, S.currentRound - 1);
+    const after = loanOwed(L, S.currentRound);
+    loanInt += (after - before);
+  });
+  loanInt = Math.round(loanInt * 100) / 100;
+
+  S.rounds[S.currentRound - 1] = {
+    focus, unitsMade: made, unitsSold: sold, sellPrice: price,
+    committed: true,
+    revenue: Math.round(revenue * 100) / 100,
+    costs: Math.round(totalCost * 100) / 100,
+    taxes: Math.round(tax * 100) / 100,
+    loanInterest: loanInt,
+    endCash: null,
+    costPerUnit: cpu,
+  };
+
+  // Auto-advance to next uncommitted round
+  if (S.currentRound < 7) S.currentRound += 1;
+
+  saveTeam();
+  loadRoundIntoForm();
+  renderAll();
+  toast(`Round ${S.currentRound > 7 ? 7 : S.currentRound - 1} committed!`);
+}
+
+function clearRound() {
+  $("focusGood").value = "";
+  $("unitsMade").value = "";
+  $("unitsSold").value = "";
+  $("sellPrice").value = "";
+  renderCalc();
+  renderKPIs();
+}
+
+/* =========================================================
+   LOANS
+   ========================================================= */
+function takeLoan() {
+  const amt = parseFloat($("loanAmt").value) || 0;
+  if (amt <= 0) { toast("Enter a loan amount."); return; }
+  if (amt > 50) { toast("Max loan = $50."); return; }
+  if (S.currentRound < 2) { toast("Loans available starting Round 2."); return; }
+  const id = "L" + Date.now();
+  S.loans.push({
+    id, principal: amt,
+    takenRound: S.currentRound,
+    ratePct: rateForRound(S.currentRound),
+    paid: false, paidRound: null, paidAmount: 0,
+  });
+  $("loanAmt").value = "";
+  saveTeam();
+  renderAll();
+  toast(`Borrowed $${amt} at ${rateForRound(S.currentRound)}%.`);
+}
+
+function repayLoan(id) {
+  const L = S.loans.find(l => l.id === id);
+  if (!L || L.paid) return;
+  const owed = loanOwed(L, S.currentRound);
+  L.paid = true;
+  L.paidRound = S.currentRound;
+  L.paidAmount = owed;
+  saveTeam();
+  renderAll();
+  toast(`Repaid $${owed.toFixed(2)}.`);
+}
+
+/* =========================================================
+   TOAST
+   ========================================================= */
+let toastTimer;
+function toast(msg) {
+  const t = $("toast");
+  t.textContent = msg;
+  t.classList.add("show");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove("show"), 2000);
+}
+
+/* =========================================================
+   INIT
+   ========================================================= */
+async function switchTeam(newTeam) {
+  TEAM = newTeam;
+  await loadTeam(TEAM);
+  loadRoundIntoForm();
+  renderAll();
+}
+
+async function resetTeam() {
+  if (!confirm(`Reset all data for ${TEAMS.find(t => t.id === TEAM).name}? This cannot be undone.`)) return;
+  S = defaultState();
+  await saveTeam();
+  loadRoundIntoForm();
+  renderAll();
+  toast("Team reset.");
+}
+
+document.addEventListener("DOMContentLoaded", async () => {
+  await switchTeam("red");
+  $("teamSelect").onchange = (e) => switchTeam(e.target.value);
+  $("resetBtn").onclick = resetTeam;
+  ["focusGood", "unitsMade", "unitsSold", "sellPrice"].forEach(id => {
+    $(id).oninput = () => { renderCalc(); renderKPIs(); };
+  });
+  $("commitBtn").onclick = commitRound;
+  $("clearRoundBtn").onclick = clearRound;
+  $("borrowBtn").onclick = takeLoan;
+});
+</script>
+</body>
+</html>
